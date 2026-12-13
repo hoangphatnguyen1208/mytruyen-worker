@@ -8,7 +8,11 @@ on:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via SSH (pull image)
@@ -20,5 +24,5 @@ jobs:
           script: |
             cd mytruyen-be
             docker pull hoangphat120805/mytruyen-worker:latest
-            docker compose up -d worker
+            docker compose up -d --no-deps worker
             docker image prune -f

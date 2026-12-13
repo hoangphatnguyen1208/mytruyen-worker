@@ -45,7 +45,7 @@ func getMeTruyenAuthToken(client *resty.Client) (string, error) {
 		SetHeader("Content-Type", "application/json").
 		SetBody(MytruyenLoginPayload).
 		SetResult(&result).
-		Post("/auth/login")
+		Post(loginPath)
 	if err != nil {
 		return "", fmt.Errorf("Login request failed: %v", err)
 	}
@@ -72,7 +72,7 @@ func getMyTruyenAuthToken(client *resty.Client) (string, error) {
 		SetHeader("Content-Type", "application/json").
 		SetBody(MytruyenLoginPayload).
 		SetResult(&result).
-		Post("/auth/login")
+		Post(loginPath)
 	if err != nil {
 		return "", fmt.Errorf("Login request failed: %v", err)
 	}
@@ -140,22 +140,16 @@ func consumer(ctx context.Context) error {
 	MeTruyencvClient := resty.New()
 	MeTruyencvClient.SetBaseURL(os.Getenv("METRUYEN_BACKEND"))
 	addLog(MeTruyencvClient)
-	MeTruyencvToken, err := getMeTruyenAuthToken(MeTruyencvClient)
-	if err != nil {
+	if err := keepLoggedIn(MeTruyencvClient, getMeTruyenAuthToken); err != nil {
 		log.Fatalf("Failed to get MeTruyen auth token: %v", err)
 	}
-	fmt.Printf("MeTruyencv auth token: %s\n", MeTruyencvToken)
-	MeTruyencvClient.SetAuthToken(MeTruyencvToken)
 
 	MyTruyenClient := resty.New()
 	MyTruyenClient.SetBaseURL(os.Getenv("MYTRUYEN_BACKEND"))
 	addLog(MyTruyenClient)
-	MyTruyenToken, err := getMyTruyenAuthToken(MyTruyenClient)
-	if err != nil {
+	if err := keepLoggedIn(MyTruyenClient, getMyTruyenAuthToken); err != nil {
 		log.Fatalf("Failed to get MyTruyen auth token: %v", err)
 	}
-	fmt.Printf("MyTruyen auth token: %s\n", MyTruyenToken)
-	MyTruyenClient.SetAuthToken(MyTruyenToken)
 
 	c := cron.New()
 	_, err = c.AddFunc("*/1 * * * *", func() {
